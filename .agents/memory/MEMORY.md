@@ -1,0 +1,1 @@
+- [Bike Auction Platform](bike-auction-platform.md) — key quirks for the Velocity Auctions project: auth setup, socket path, queryKey requirement.

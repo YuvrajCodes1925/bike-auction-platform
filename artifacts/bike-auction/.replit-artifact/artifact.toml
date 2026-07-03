@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Bike Auction Platform"
+version = "1.0.0"
+id = "artifacts/bike-auction"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22856
+
+[services.development]
+run = "pnpm --filter @workspace/bike-auction run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/bike-auction", "run", "build" ]
+publicDir = "artifacts/bike-auction/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22856"
+BASE_PATH = "/"

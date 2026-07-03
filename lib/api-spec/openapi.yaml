@@ -1,0 +1,724 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Bike Auction Platform API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: bikes
+    description: Bike listing operations
+  - name: auctions
+    description: Auction operations
+  - name: bids
+    description: Bidding operations
+  - name: admin
+    description: Admin dashboard operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /bikes:
+    get:
+      operationId: listBikes
+      tags: [bikes]
+      summary: List all bikes
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: sellerId
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of bikes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Bike"
+    post:
+      operationId: createBike
+      tags: [bikes]
+      summary: Create a new bike listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BikeInput"
+      responses:
+        "201":
+          description: Bike created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bike"
+
+  /bikes/{id}:
+    get:
+      operationId: getBike
+      tags: [bikes]
+      summary: Get a single bike
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bike
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bike"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateBike
+      tags: [bikes]
+      summary: Update a bike listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BikeUpdate"
+      responses:
+        "200":
+          description: Updated bike
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bike"
+    delete:
+      operationId: deleteBike
+      tags: [bikes]
+      summary: Delete a bike listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /auctions:
+    get:
+      operationId: listAuctions
+      tags: [auctions]
+      summary: List all auctions
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: bikeId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of auctions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Auction"
+    post:
+      operationId: createAuction
+      tags: [auctions]
+      summary: Create a new auction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuctionInput"
+      responses:
+        "201":
+          description: Auction created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Auction"
+
+  /auctions/{id}:
+    get:
+      operationId: getAuction
+      tags: [auctions]
+      summary: Get a single auction with bids
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Auction with details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuctionDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateAuction
+      tags: [auctions]
+      summary: Update an auction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuctionUpdate"
+      responses:
+        "200":
+          description: Updated auction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Auction"
+
+  /auctions/{id}/close:
+    post:
+      operationId: closeAuction
+      tags: [auctions]
+      summary: Close an auction (admin/seller)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Auction closed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Auction"
+
+  /auctions/{auctionId}/bids:
+    get:
+      operationId: listBids
+      tags: [bids]
+      summary: List bids for an auction
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of bids
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Bid"
+    post:
+      operationId: placeBid
+      tags: [bids]
+      summary: Place a bid on an auction
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BidInput"
+      responses:
+        "201":
+          description: Bid placed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bid"
+        "400":
+          description: Invalid bid amount or auction not active
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin dashboard statistics
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/users:
+    get:
+      operationId: listUsers
+      tags: [admin]
+      summary: List all users (admin only)
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /admin/users/{id}/role:
+    patch:
+      operationId: updateUserRole
+      tags: [admin]
+      summary: Update a user's role (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserRoleUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /admin/auctions:
+    get:
+      operationId: listAllAuctionsAdmin
+      tags: [admin]
+      summary: List all auctions for admin
+      responses:
+        "200":
+          description: All auctions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Auction"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    RegisterInput:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 2
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        role:
+          type: string
+          enum: [buyer, seller]
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, name, email, role, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, buyer, seller]
+        createdAt:
+          type: string
+          format: date-time
+
+    UserRoleUpdate:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          enum: [admin, buyer, seller]
+
+    Bike:
+      type: object
+      required: [id, title, brand, model, year, condition, description, status, sellerId, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        brand:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+        condition:
+          type: string
+          enum: [new, excellent, good, fair, poor]
+        description:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [available, in_auction, sold]
+        sellerId:
+          type: integer
+        sellerName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    BikeInput:
+      type: object
+      required: [title, brand, model, year, condition, description]
+      properties:
+        title:
+          type: string
+          minLength: 3
+        brand:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+        condition:
+          type: string
+          enum: [new, excellent, good, fair, poor]
+        description:
+          type: string
+        imageUrl:
+          type: string
+
+    BikeUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        brand:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+        condition:
+          type: string
+          enum: [new, excellent, good, fair, poor]
+        description:
+          type: string
+        imageUrl:
+          type: string
+        status:
+          type: string
+          enum: [available, in_auction, sold]
+
+    Auction:
+      type: object
+      required: [id, bikeId, startingPrice, currentPrice, status, startTime, endTime, createdAt]
+      properties:
+        id:
+          type: integer
+        bikeId:
+          type: integer
+        bike:
+          $ref: "#/components/schemas/Bike"
+        startingPrice:
+          type: number
+        currentPrice:
+          type: number
+        reservePrice:
+          type: ["number", "null"]
+        status:
+          type: string
+          enum: [upcoming, active, closed, cancelled]
+        winnerId:
+          type: ["integer", "null"]
+        winnerName:
+          type: ["string", "null"]
+        bidCount:
+          type: integer
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    AuctionDetail:
+      type: object
+      required: [id, bikeId, startingPrice, currentPrice, status, startTime, endTime, createdAt, bids]
+      properties:
+        id:
+          type: integer
+        bikeId:
+          type: integer
+        bike:
+          $ref: "#/components/schemas/Bike"
+        startingPrice:
+          type: number
+        currentPrice:
+          type: number
+        reservePrice:
+          type: ["number", "null"]
+        status:
+          type: string
+          enum: [upcoming, active, closed, cancelled]
+        winnerId:
+          type: ["integer", "null"]
+        winnerName:
+          type: ["string", "null"]
+        bidCount:
+          type: integer
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        bids:
+          type: array
+          items:
+            $ref: "#/components/schemas/Bid"
+
+    AuctionInput:
+      type: object
+      required: [bikeId, startingPrice, startTime, endTime]
+      properties:
+        bikeId:
+          type: integer
+        startingPrice:
+          type: number
+        reservePrice:
+          type: number
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+
+    AuctionUpdate:
+      type: object
+      properties:
+        startingPrice:
+          type: number
+        reservePrice:
+          type: number
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [upcoming, active, closed, cancelled]
+
+    Bid:
+      type: object
+      required: [id, auctionId, bidderId, amount, createdAt]
+      properties:
+        id:
+          type: integer
+        auctionId:
+          type: integer
+        bidderId:
+          type: integer
+        bidderName:
+          type: ["string", "null"]
+        amount:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+
+    BidInput:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: number
+
+    AdminStats:
+      type: object
+      required: [totalUsers, totalBikes, totalAuctions, activeAuctions, totalBids, totalRevenue, recentActivity]
+      properties:
+        totalUsers:
+          type: integer
+        totalBikes:
+          type: integer
+        totalAuctions:
+          type: integer
+        activeAuctions:
+          type: integer
+        totalBids:
+          type: integer
+        totalRevenue:
+          type: number
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+
+    ActivityItem:
+      type: object
+      required: [id, type, description, createdAt]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
